@@ -112,6 +112,11 @@ public class PrestamoService {
             throw new BadRequestException("No se puede renovar un préstamo en estado " + prestamo.getEstado() + ".");
         }
 
+        // El estado no cambia solo al pasar la fecha límite, por eso también se revisa la fecha.
+        if (LocalDate.now().isAfter(prestamo.getFechaDevolucionMaxima())) {
+            throw new BadRequestException("No se puede renovar un préstamo atrasado. Primero devuelve el libro.");
+        }
+
         prestamo.setFechaDevolucionMaxima(prestamo.getFechaDevolucionMaxima().plusDays(7));
 
         return PrestamoDTO.fromEntity(prestamoRepository.save(prestamo));

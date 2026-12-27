@@ -10,7 +10,7 @@ API REST para administrar los préstamos de una biblioteca: controla los ejempla
 
 - Un lector puede tener hasta **3** préstamos activos, o **5** con membresía premium.
 - Cada préstamo dura **14 días** y descuenta un ejemplar del libro.
-- Renovar agrega **7 días**. No se puede renovar un préstamo con estado `VENCIDO` o `DEVUELTO`.
+- Renovar agrega **7 días**. No se puede renovar un préstamo atrasado o ya devuelto.
 - Devolver tarde **desactiva al lector**, que no puede pedir más libros hasta que lo rehabiliten.
 
 ## Endpoints
@@ -27,7 +27,7 @@ API REST para administrar los préstamos de una biblioteca: controla los ejempla
 
 ### Ejemplo
 
-Primero registra un lector con `POST /api/lectores` (envía los tres campos):
+Primero registra un lector con `POST /api/lectores`. Solo `nombre` es obligatorio:
 
 ```json
 { "nombre": "Ana", "activo": true, "membresiaPremium": false }
@@ -100,8 +100,7 @@ src/main/java/utez/edu/mx/Prestamos_Libro/
 
 ## Limitaciones conocidas
 
-- El estado `VENCIDO` no se asigna automáticamente al pasar la fecha límite; el retraso se detecta al devolver el libro.
-- Las altas de lectores y libros no validan sus datos.
+- El estado `VENCIDO` no se asigna automáticamente al pasar la fecha límite; el retraso se detecta al renovar o devolver.
 - No tiene autenticación.
 
 ## Autor

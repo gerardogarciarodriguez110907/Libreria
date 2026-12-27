@@ -15,7 +15,7 @@ public class LectorService {
         this.lectorRepository = lectorRepository;
     }
 
-    // 4. rehabilitarLector  (10 pts)
+    // 4. rehabilitarLector
     @Transactional
     public Lector rehabilitarLector(Long lectorId) {
         Lector lector = lectorRepository.findById(lectorId)

@@ -1,7 +1,9 @@
 package utez.edu.mx.Prestamos_Libro.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import utez.edu.mx.Prestamos_Libro.dto.request.CrearLibroDTO;
 import utez.edu.mx.Prestamos_Libro.model.Libro;
 import utez.edu.mx.Prestamos_Libro.service.LibroService;
 
@@ -16,7 +18,8 @@ public class LibroController {
     }
 
     @PostMapping
-    public ResponseEntity<Libro> crearLibro(@RequestBody Libro libro) {
+    public ResponseEntity<Libro> crearLibro(@Valid @RequestBody CrearLibroDTO request) {
+        Libro libro = new Libro(request.getTitulo(), request.getEjemplaresDisponibles());
         return ResponseEntity.ok(libroService.guardar(libro));
     }
 }

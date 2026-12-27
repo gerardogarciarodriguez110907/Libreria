@@ -177,6 +177,21 @@ class PrestamosApiTests {
         mvc.perform(put("/api/prestamos/renovar/{id}", prestamo.getId())).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void noSeRenuevaUnPrestamoAtrasadoAunqueSigaComoPrestado() throws Exception {
+        LocalDate ayer = LocalDate.now().minusDays(1);
+        Prestamo prestamo = prestamo(lector(true, false), libro(1), ayer, EstadoPrestamo.PRESTADO);
+
+        mvc.perform(put("/api/prestamos/renovar/{id}", prestamo.getId())).andExpect(status().isBadRequest());
+        assertEquals(ayer, prestamo.getFechaDevolucionMaxima());
+    }
+
+    @Test
+    void sePuedeRenovarElUltimoDia() throws Exception {
+        Prestamo prestamo = prestamo(lector(true, false), libro(1), LocalDate.now(), EstadoPrestamo.PRESTADO);
+        mvc.perform(put("/api/prestamos/renovar/{id}", prestamo.getId())).andExpect(status().isOk());
+    }
+
     // --- Consultar ---
 
     @Test
@@ -206,14 +221,40 @@ class PrestamosApiTests {
     @Test
     void sePuedenRegistrarLectoresYLibros() throws Exception {
         mvc.perform(post("/api/lectores").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Luis\",\"activo\":true,\"membresiaPremium\":true}"))
+                        .content("{\"nombre\":\"Luis\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.activo").value(true));
+                .andExpect(jsonPath("$.activo").value(true))
+                .andExpect(jsonPath("$.membresiaPremium").value(false));
         mvc.perform(post("/api/libros").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"titulo\":\"Aura\",\"ejemplaresDisponibles\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNumber());
+    }
+
+    @Test
+    void lasAltasRechazanDatosInvalidos() throws Exception {
+        mvc.perform(post("/api/lectores").contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.nombre").exists());
+        mvc.perform(post("/api/libros").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Aura\",\"ejemplaresDisponibles\":-1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.ejemplaresDisponibles").exists());
+        mvc.perform(post("/api/libros").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.titulo").exists())
+                .andExpect(jsonPath("$.details.ejemplaresDisponibles").exists());
+    }
+
+    @Test
+    void unAltaNoSobrescribeUnRegistroExistente() throws Exception {
+        Libro libro = libro(2);
+        mvc.perform(post("/api/libros").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + libro.getId() + ",\"titulo\":\"Otro\",\"ejemplaresDisponibles\":9}"))
+                .andExpect(status().isOk());
+        assertEquals("Pedro Páramo", libro.getTitulo());
+        assertEquals(2, libro.getEjemplaresDisponibles());
     }
 
     @Test
